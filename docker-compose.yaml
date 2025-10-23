@@ -21,6 +21,13 @@ services:
     networks:
       monitoring:
         ipv4_address: 172.20.0.2
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "service"
+        tag: "nginx"
 
   tcpdump:
     image: kaazing/tcpdump
@@ -35,9 +42,18 @@ services:
     depends_on:
       - nginx
     command: [ "-i", "eth0", "-n", "-tt", "-G", "30", "-w", "/tcpdump/%m%d%Y_%H%M%S.pcap", "tcp port 80 or tcp port 443" ]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "service"
+        tag: "tcpdump"
 
   cicflowmeter:
-    image: sflorenz05/cicflowmeter:v0.1
+    build:
+      context: .
+      dockerfile: Dockerfile.cicflowmeter
     volumes:
       - pcap:/pcap
       - flow:/flow
@@ -45,30 +61,44 @@ services:
     depends_on:
       - tcpdump
     restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "service"
+        tag: "cicflowmeter"
 
   logmerger:
-    build: 
+    build:
       context: .
       dockerfile: Dockerfile.output
     volumes:
       - flow:/flow
-      - ./output:/app/output
+      - ./.output:/app/output
     depends_on:
       - cicflowmeter
     restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "service"
+        tag: "logmerger"
 
 volumes:
   pcap:
     driver: local
     driver_opts:
       type: none
-      device: ./pcap
+      device: ./.pcap
       o: bind
   flow:
     driver: local
     driver_opts:
       type: none
-      device: ./flow
+      device: ./.flow
       o: bind
 
 networks:

@@ -1,5 +1,28 @@
 FROM python:3.9-slim
 WORKDIR /app
 COPY scripts/merger.py /app/logmerger.py
-RUN mkdir /app/output
-ENTRYPOINT [ "python", "logmerger.py", "/flow", "-o", "/app/output/%Y%m%d_%H%M%S.csv" ]
+RUN mkdir -p /app/output /app/logs
+
+# Create entrypoint script that runs merger in a continuous loop
+RUN echo '#!/bin/sh\n\
+echo "Starting logmerger service..."\n\
+while true; do\n\
+    echo "Checking for CSV files in /flow..."\n\
+    CSV_COUNT=$(find /flow -name "*.csv" -type f 2>/dev/null | wc -l)\n\
+    if [ "$CSV_COUNT" -gt 0 ]; then\n\
+        echo "Found $CSV_COUNT CSV files, merging..."\n\
+        cd /app/output && python /app/logmerger.py /flow\n\
+        if [ $? -eq 0 ]; then\n\
+            echo "Merge completed successfully, cleaning up source files..."\n\
+            rm -f /flow/*.csv\n\
+        else\n\
+            echo "Merge failed, keeping source files"\n\
+        fi\n\
+    else\n\
+        echo "No CSV files found, waiting..."\n\
+    fi\n\
+    sleep 30\n\
+done\n\
+' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
+
+ENTRYPOINT ["/app/entrypoint.sh"]

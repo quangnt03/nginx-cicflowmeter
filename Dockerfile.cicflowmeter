@@ -1,0 +1,38 @@
+FROM openjdk:11-jdk-slim
+
+# Install dependencies
+RUN apt-get update && \
+    apt-get install -y git gradle maven libpcap-dev && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Clone CICFlowMeter
+WORKDIR /usr
+RUN git clone https://github.com/ahlashkari/CICFlowMeter.git
+
+# Install jnetpcap library
+WORKDIR /usr/CICFlowMeter
+RUN cd jnetpcap/linux/jnetpcap-1.4.r1425 && \
+    mvn install:install-file \
+        -Dfile=jnetpcap.jar -DgroupId=org.jnetpcap -DartifactId=jnetpcap \
+        -Dversion=1.4.1 -Dpackaging=jar
+
+# Build the project and create distribution
+WORKDIR /usr/CICFlowMeter
+RUN gradle --no-daemon build distZip && \
+    cd /usr && \
+    jar xf /usr/CICFlowMeter/build/distributions/CICFlowMeter-*.zip && \
+    mv CICFlowMeter-* CICFlowMeter-dist && \
+    chmod +x /usr/CICFlowMeter-dist/bin/*
+
+# Create output directory
+RUN mkdir -p /tmp/pcap
+
+# Set working directory
+WORKDIR /usr/CICFlowMeter
+
+# Create entrypoint script
+COPY scripts/go.sh /usr/entrypoint.sh
+RUN chmod +x /usr/entrypoint.sh
+
+ENTRYPOINT ["/usr/entrypoint.sh"]
