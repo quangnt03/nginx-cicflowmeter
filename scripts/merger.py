@@ -3,11 +3,9 @@
 Recursively find all CSV files in a directory and merge them into a single file.
 """
 
-import os
 import csv
 import argparse
 from pathlib import Path
-from datetime import datetime
 from datetime import datetime
 
 
@@ -88,8 +86,6 @@ def merge_csv_files(csv_files, output_file, skip_headers=True):
                     if writer is None:
                         writer = csv.writer(outfile)
                         writer.writerow(header)
-                        header_written = True
-
                     # For subsequent files with skip_headers, don't write header again
                     if files_processed > 0 and not skip_headers:
                         writer.writerow(header)
