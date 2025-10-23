@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nginx with PCAP Capture</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+        }
+        .status {
+            color: #28a745;
+            font-weight: bold;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Nginx with PCAP Capture</h1>
+        <p class="status">✓ Server is running</p>
+        <p>This nginx server is configured with network traffic capture that outputs PCAP files at fixed intervals.</p>
+
+        <h2>Configuration Details:</h2>
+        <ul>
+            <li><strong>Port:</strong> 8080 (mapped to container port 80)</li>
+            <li><strong>PCAP rotation interval:</strong> 60 seconds</li>
+            <li><strong>PCAP output directory:</strong> ./pcap</li>
+            <li><strong>Capture interface:</strong> all interfaces</li>
+            <li><strong>File naming:</strong> capture_YYYYMMDD_HHMMSS.pcap</li>
+        </ul>
+
+        <h2>How to Use:</h2>
+        <ol>
+            <li>Start the services: <code>docker-compose up -d</code></li>
+            <li>Access this page at <code>http://localhost:8080</code></li>
+            <li>PCAP files will be generated in the <code>./pcap</code> directory</li>
+            <li>View logs: <code>docker-compose logs -f</code></li>
+        </ol>
+    </div>
+</body>
+</html>

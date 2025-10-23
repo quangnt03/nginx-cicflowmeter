@@ -1,0 +1,19 @@
+FROM ubuntu:22.04
+
+RUN apt-get update -y && apt-get upgrade -y
+RUN apt-get install -y gradle maven git libpcap-dev
+
+RUN git clone https://github.com/CanadianInstituteForCybersecurity/CICFlowMeter /code
+RUN cd /code/jnetpcap/linux/jnetpcap-1.4.r1425 && \
+    mvn install:install-file \
+        -Dfile=jnetpcap.jar -DgroupId=org.jnetpcap -DartifactId=jnetpcap \
+        -Dversion=1.4.1 -Dpackaging=jar
+WORKDIR /code
+RUN gradle --no-daemon build
+
+COPY scripts/* /scripts/
+RUN cat /scripts/gradle-task >>build.gradle 
+RUN mkdir /pcap
+RUN mkdir /flow
+
+ENTRYPOINT ["gradle", "--no-daemon", "runcmd"]

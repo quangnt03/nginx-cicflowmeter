@@ -1,0 +1,16 @@
+FROM alpine:latest
+
+# Install tcpdump
+RUN apk add --no-cache tcpdump
+
+# Create pcap output directory
+RUN mkdir -p /pcap
+
+WORKDIR /pcap
+
+# Capture packets on all interfaces, rotate every 120 seconds (change -G value to adjust duration)
+# -G: Rotate the dump file every N seconds
+# -w: Write to file with timestamp
+# -i any: Capture on all interfaces
+# -n: Don't resolve hostnames (faster)
+CMD ["tcpdump", "-i", "eth0", "-n", "-G", "2", "-w", "/pcap/%Y%m%d_%H%M%S.pcap"]

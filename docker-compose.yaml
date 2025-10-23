@@ -1,0 +1,80 @@
+services:
+  nginx:
+    image: nginx:latest
+    restart: always
+    expose:
+      - 80
+      - 443
+    ports:
+      - "8080:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/main.d:/etc/nginx/main.d:ro
+      - ./nginx/sites-available:/etc/nginx/sites-available:ro
+      - ./nginx/sites-enabled:/etc/nginx/sites-enabled:ro
+      - ./nginx/static:/etc/nginx/static:ro
+      - ./nginx/includes:/etc/nginx/includes:ro
+      - ./nginx/custom.conf.d:/etc/nginx/custom.conf.d:ro
+      - ./nginx/log:/var/log/nginx
+    networks:
+      monitoring:
+        ipv4_address: 172.20.0.2
+
+  tcpdump:
+    image: kaazing/tcpdump
+    network_mode: "service:nginx"
+    container_name: pcap-capture
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    restart: always
+    volumes:
+      - pcap:/tcpdump
+    depends_on:
+      - nginx
+    command: [ "-i", "eth0", "-n", "-tt", "-G", "30", "-w", "/tcpdump/%m%d%Y_%H%M%S.pcap", "tcp port 80 or tcp port 443" ]
+
+  cicflowmeter:
+    image: sflorenz05/cicflowmeter:v0.1
+    volumes:
+      - pcap:/pcap
+      - flow:/flow
+    command: /pcap /flow
+    depends_on:
+      - tcpdump
+    restart: always
+
+  logmerger:
+    build: 
+      context: .
+      dockerfile: Dockerfile.output
+    volumes:
+      - flow:/flow
+      - ./output:/app/output
+    depends_on:
+      - cicflowmeter
+    restart: always
+
+volumes:
+  pcap:
+    driver: local
+    driver_opts:
+      type: none
+      device: ./pcap
+      o: bind
+  flow:
+    driver: local
+    driver_opts:
+      type: none
+      device: ./flow
+      o: bind
+
+networks:
+  monitoring:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+          gateway: 172.20.0.1
